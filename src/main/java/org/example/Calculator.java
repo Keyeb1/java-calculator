@@ -93,22 +93,51 @@ public class Calculator {
   }
 
   private static void showWelcomeMessage(PrintStream output) {
-    output.println("================================ JAVA CALCULATOR ================================");
-    output.println("Gib vollständige Ausdrücke ein, z. B. 3+4+5*4-5 oder (3+4)*2.");
-    output.println("Punkt vor Strich; Klammern ändern die Reihenfolge. Operatoren: +, -, *, /.");
-    output.println("Multiplikation immer mit * schreiben, z. B. 2*pi.");
-    output.println("Zahlen mit Dezimalpunkt: 3.14, .5, 3.; wissenschaftlich: 1.25e-7.");
-    output.println("Konstanten: pi (auch PI/Pi) und e/E.");
-    output.println("Funktionen: sqrt(x), abs(x), sin(x), cos(x), tan(x), log(x), ln(x), factorial(x).");
-    output.println("Kommas trennen Argumente: power(2,3) und root(27,3).");
-    output.println("Prozentwert: percent(prozentsatz,grundwert), z. B. percent(10,500) = 50.");
-    output.println("Modulo: mod(zahl,divisor) mit positivem Divisor, z. B. mod(-17,5) = 3.");
-    output.println("ans verwendet das letzte Ergebnis; nach einer neuen Berechnung ist ans nicht verfügbar.");
-    output.println("ans und Funktionsnamen werden kleingeschrieben.");
-    output.println("mode wechselt an der Ausdrucksabfrage zwischen DEG und RAD; Standard ist DEG.");
-    output.println("Grenzen: 256 Zeichen einschließlich Leerzeichen, 50 Operationen "
-        + "(Operatoren, Vorzeichen, Funktionsaufrufe), 16 gleichzeitig offene Klammerebenen.");
-    output.println("=================================================================================");
+    output.println("""
+        Willkommen beim Java-Taschenrechner!
+        Gib einen vollständigen Rechenausdruck ein und drücke Enter.
+
+        Zum Einstieg
+          3+4*2       = 11   Punkt vor Strich
+          (3+4)*2     = 14   Klammern ändern die Reihenfolge
+          Operatoren: +, -, *, /
+
+        Zahlen und Schreibweise
+          Dezimalpunkt: 3.14, .5, 3.; wissenschaftliche Schreibweise: 1.25e-7.
+          Kommas trennen Funktionsargumente, z. B. power(2,3).
+          Multiplikation immer mit * schreiben, z. B. 2*pi.
+          Konstanten: pi/PI/Pi und e/E (Groß-/Kleinschreibung ist egal).
+          Funktionsnamen und ans werden kleingeschrieben.
+
+        Funktionen
+          sqrt(x)                         Quadratwurzel
+          root(x,n)                       n-te Wurzel, z. B. root(27,3) = 3
+          power(x,y)                      Potenz, z. B. power(2,3) = 8
+          abs(x)                          Betrag
+          sin(x), cos(x), tan(x)           Sinus, Kosinus, Tangens
+          log(x)                          Logarithmus zur Basis 10
+          ln(x)                           Natürlicher Logarithmus
+          factorial(x)                    Fakultät, ganze Zahlen von 0 bis 20
+          percent(prozentsatz,grundwert)   Prozentwert: percent(10,500) = 50
+          mod(zahl,divisor)                Modulo mit positivem Divisor
+                                          Beispiel: mod(-17,5) = 3
+
+        Weiterrechnen und Verlauf
+          ans verwendet das letzte erfolgreiche Ergebnis.
+          Menüoption 1: Mit dem Ergebnis weiterrechnen, z. B. ans*2.
+          Menüoption 2: Letztes Ergebnis löschen; der Verlauf bleibt erhalten.
+          Menüoption 3: Taschenrechner beenden.
+          Menüoption 4: Verlauf der aktuellen Sitzung anzeigen.
+
+        Winkelmodus
+          mode an der Ausdrucksabfrage wechselt zwischen DEG und RAD.
+          DEG = Grad, RAD = Radiant. Der Startmodus ist DEG.
+
+        Grenzen pro Ausdruck
+          256 Zeichen einschließlich Leerzeichen
+          50 Operationen einschließlich Operatoren, Vorzeichen und Funktionsaufrufen
+          16 gleichzeitig offene Klammerebenen
+        """);
   }
 
   private static String getValidNextAction(Scanner scanner, PrintStream output,

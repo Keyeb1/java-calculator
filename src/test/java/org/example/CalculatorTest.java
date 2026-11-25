@@ -44,11 +44,21 @@ class CalculatorTest {
   void explainsExpressionInputAndStartsInDegreesWithoutAns() {
     String output = runCalculator("ans\n3\n");
 
-    for (String hint : List.of("vollständige Ausdrücke", "Punkt vor Strich", "Klammern",
-        "Dezimalpunkt", "1.25e-7", "sqrt(x)", "power(2,3)", "root(27,3)",
+    for (String hint : List.of("vollständigen Rechenausdruck", "Enter", "Punkt vor Strich", "Klammern",
+        "3+4*2", "(3+4)*2", "Dezimalpunkt", "1.25e-7", "Kommas trennen Funktionsargumente",
+        "2*pi", "pi/PI/Pi", "e/E", "Funktionsnamen und ans werden kleingeschrieben",
+        "sqrt(x)", "Quadratwurzel", "root(27,3)", "n-te Wurzel", "power(2,3)", "Potenz",
+        "abs(x)", "Betrag", "sin(x), cos(x), tan(x)", "Sinus, Kosinus, Tangens",
+        "log(x)", "Logarithmus zur Basis 10", "ln(x)", "Natürlicher Logarithmus",
+        "factorial(x)", "ganze Zahlen von 0 bis 20",
         "percent(prozentsatz,grundwert)", "percent(10,500) = 50",
         "mod(zahl,divisor)", "mod(-17,5) = 3", "positivem Divisor",
-        "Kommas trennen Argumente", "ans", "mode", "256 Zeichen", "50 Operationen", "16 gleichzeitig")) {
+        "ans verwendet das letzte erfolgreiche Ergebnis", "Menüoption 1", "ans*2",
+        "Menüoption 2", "Letztes Ergebnis löschen", "Verlauf bleibt erhalten",
+        "Menüoption 4", "Verlauf der aktuellen Sitzung", "mode an der Ausdrucksabfrage",
+        "DEG = Grad", "RAD = Radiant", "256 Zeichen einschließlich Leerzeichen",
+        "50 Operationen einschließlich Operatoren, Vorzeichen und Funktionsaufrufen",
+        "16 gleichzeitig offene Klammerebenen")) {
       assertTrue(output.contains(hint), hint);
     }
     assertTrue(output.contains("Aktueller Winkelmodus: DEG"));
