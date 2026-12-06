@@ -13,31 +13,27 @@ I started this project to refresh and deepen my Java knowledge after completing 
 
 ## Current Features
 
-### Mathematical Operations
+Enter a complete expression on one line. Multiplication and division take precedence over addition and subtraction. Use parentheses to change the order.
 
-| Area | Supported operations |
-| --- | --- |
-| Basic arithmetic | Addition (`+`), subtraction (`-`), multiplication (`*`) and division (`/`) |
-| Roots, absolute values and powers | Square root (`sqrt`), absolute value (`abs`) and exponentiation (`power`) |
-| Trigonometry | Sine (`sin`), cosine (`cos`) and tangent (`tan`) |
+| Expression | Result | What it shows |
+| --- | --- | --- |
+| `3+4*2` | 11 | Operator precedence |
+| `(3+4)*2` | 14 | Grouping |
+| `root(27,3)` | 3 | Positive integer root index |
+| `percent(10,500)` | 50 | Percentage first, base second |
+| `mod(-17,5)` | 3 | Modulo with a positive divisor |
+| `sin(pi/2)` | 1 | Radians after switching to RAD |
 
-- **Angle modes:** DEG is active at startup. Entering `mode` at the operator prompt switches between DEG and RAD without changing the current operand or the last valid result. The console displays the active mode. The calculation engine always receives angles in radians.
-- **Constants:** `pi` and `e` are accepted regardless of letter case wherever a number is requested, including the first operand, second operand and exponent.
-- **Calculation flow:** Continue with the previous result, start a new calculation or exit. Starting a new calculation clears the saved result and asks for a new first operand; the angle mode stays active.
+### Expression reference
 
-### Validation and Error Handling
+- Use `+`, `-`, `*` and `/`. Write multiplication explicitly, as in `2*pi`.
+- Use a decimal point and optional scientific notation, such as `.5` or `1.25e-7`. Commas separate arguments.
+- Constants `pi` and `e` ignore case. Write function names and `ans` in lowercase.
+- Use `sqrt(x)`, `root(x,n)`, `abs(x)`, `power(x,y)`, `log(x)` (base 10), `ln(x)` or `factorial(x)` (integers 0 through 20).
+- The active angle mode applies to `sin(x)`, `cos(x)` and `tan(x)`. Functions accept nested expressions such as `sqrt(power(3,2)+power(4,2))`.
+- Each expression allows 256 characters including spaces, 50 operations (binary operators, unary signs and function calls) and 16 nested parenthesis levels. An exponent sign in scientific notation does not count as an operation.
 
-- Validate numeric input, operators and menu choices, with another prompt after invalid input.
-- Reject division by zero, square roots of negative numbers, non-finite operands and calculations that produce `NaN` or infinity, including invalid powers and overflows.
-- Detect undefined tangent values at `90 + k * 180` degrees before conversion to radians, and recognize common singularities at odd multiples of `Math.PI / 2` in the engine.
-- Preserve the last valid result after a calculation error until a new calculation is explicitly started. When no valid result exists, the continuation option is unavailable.
-
-Calculations use `double`, so small rounding differences are expected. Tangent checks target recognizable singularities without excluding a tolerance range around them. Different rounding paths and very large angles can limit singularity detection.
-
-### Structure and Testing
-
-- `Calculator` handles the console dialog and session state; `CalculatorEngine` contains the mathematical operations and their validation without console input or output.
-- JUnit 5 tests cover the engine and console interaction, including parameterized cases, mathematical errors, constants, angle modes, continuation and restarting calculations.
+Calculations use finite `double` values. Invalid domains, division by zero and non-finite results produce errors. Tangent detection has limits for very large angles and different rounding paths. Percentage and modulo use exact intermediate arithmetic on the supplied binary values. A modulo result just below the divisor can round up to it.
 
 ## Technologies
 
@@ -98,17 +94,29 @@ Alternatively, open the repository as a Maven project in IntelliJ IDEA, select J
 
 ### Using the Console
 
-The current console prompts are in German. Enter the first number or a constant, then choose an operator. Basic arithmetic asks for a second number; `power` asks for an exponent. The remaining mathematical operations use a single operand.
+The prompts are in German. At the expression prompt, type a calculation and press Enter. Enter `mode` on its own to switch between DEG (degrees, the default) and RAD (radians). This preserves the last result and adds no history entry.
 
-At the operator prompt, `mode` switches the angle mode and returns to operator selection with the same operand. After a successful calculation, the menu offers:
+| Menu choice | Effect |
+| --- | --- |
+| 1 | Keep the last successful result. Use `ans` explicitly to refer to it. Only available with a saved result. |
+| 2 | Clear `ans` while keeping the angle mode and history. |
+| 3 | Exit. Session history ends here. |
+| 4 | Show successful calculations with their angle mode and previous result when available, then return to the menu. |
 
-1. Continue with the result.
-2. Start a new calculation and discard the stored result.
-3. Exit the calculator.
+Errors preserve the previous result and history. For a quick walkthrough, enter each line below separately in a fresh session.
 
-After a mathematical error, the same choices are available if a valid result remains; otherwise, only starting a new calculation or exiting is offered.
+```text
+percent(10,500)
+1
+ans*2
+2
+mode
+sin(pi/2)
+4
+3
+```
 
-Numeric input follows the system's default locale. Enter calculations as separate prompted values and operators: to calculate half of pi, enter `pi`, then `/`, then `2`. Direct expressions such as `pi/2` are not supported.
+The history should show results of 50, 100 and 1 in that order. The last entry uses RAD and has no previous result.
 
 ### Running the Tests
 
@@ -126,41 +134,37 @@ Maven compiles the application and test sources, then runs the JUnit Jupiter tes
 pom.xml
 src/
   main/java/org/example/
-    Calculator.java              Console interaction and session state
-    CalculatorEngine.java        Mathematical operations and validation
+    Calculator.java               Console input and formatting
+    CalculatorSession.java        Last result, angle mode and history
+    HistoryEntry.java             Immutable calculation record
+    ExpressionEvaluator.java      Expression parsing and evaluation
+    CalculatorEngine.java         Arithmetic and validation
+    AngleMode.java                DEG and RAD handling
   test/java/org/example/
-    CalculatorTest.java          Console interaction and workflow tests
-    CalculatorEngineTest.java    Calculation and error-case tests
+    CalculatorTest.java
+    CalculatorSessionTest.java
+    ExpressionEvaluatorTest.java
+    CalculatorEngineTest.java
 ```
 
 ## Roadmap
 
-Checked items are implemented. Unchecked items are possible future steps, whose scope and order may change as the project develops.
-
 ### Phase 1 — Java Fundamentals
 
-- [x] Implement the four basic arithmetic operations and a console dialog.
-- [x] Validate numbers, operators and menu choices with reusable methods.
-- [x] Handle division by zero and repeat calculations within one session.
-- [x] Use Git and GitHub to record incremental development.
+- [x] Build a console calculator with arithmetic, validation and repeated calculations.
 
 ### Phase 2 — Scientific Calculator & Software Engineering
 
-- [x] Configure Java 25 and the Maven build.
-- [x] Separate console interaction from the calculation engine.
-- [x] Add square root, absolute value and exponentiation.
-- [x] Add sine, cosine and tangent with DEG/RAD mode switching.
-- [x] Support the constants pi and e in numeric input.
-- [x] Continue with the previous result and reset stored results for new calculations.
-- [x] Handle mathematical exceptions and preserve valid results after errors.
-- [x] Add JUnit 5 unit tests, parameterized tests and console interaction tests.
-- [ ] Add logarithms (`log` and `ln`).
-- [ ] Add factorials.
-- [ ] Explore additional scientific calculations.
+- [x] Set up Java 25, Maven and JUnit tests for the engine, evaluator, session and console.
+- [x] Parse complete expressions with precedence, parentheses, constants and scientific notation.
+- [x] Support roots, powers, absolute values, trigonometry, logarithms, factorials, percentages and modulo.
+- [x] Separate session state and structured history from console interaction. Support `ans` and DEG/RAD switching.
 
 ### Phase 3 — Application Evolution
 
-- [ ] Add calculation history.
+- [ ] Automate tests in continuous integration.
+- [ ] Introduce typed results for scalars, vectors and matrices.
+- [ ] Add vector and matrix arithmetic and solve linear systems.
 - [ ] Refine the architecture and input handling as requirements grow.
 - [ ] Build a modern, interactive user interface.
 - [ ] Explore application APIs and integration with external services.
