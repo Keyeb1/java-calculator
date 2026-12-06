@@ -1,7 +1,6 @@
 package org.example;
 
 import java.io.PrintStream;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Scanner;
@@ -16,43 +15,37 @@ public class Calculator {
 
   static void run(Scanner scanner, PrintStream output) {
     showWelcomeMessage(output);
-    ExpressionEvaluator evaluator = new ExpressionEvaluator();
-    List<String> history = new ArrayList<>();
-    Double lastResult = null;
-    AngleMode angleMode = AngleMode.DEG;
-    output.println("Aktueller Winkelmodus: " + angleMode);
+    CalculatorSession session = new CalculatorSession();
+    output.println("Aktueller Winkelmodus: " + session.getAngleMode());
 
     try {
       while (true) {
         output.print("Gib einen Rechenausdruck ein: ");
         String expression = readLine(scanner);
         if (expression.strip().equals("mode")) {
-          angleMode = angleMode == AngleMode.DEG ? AngleMode.RAD : AngleMode.DEG;
-          output.println("Aktueller Winkelmodus: " + angleMode);
+          output.println("Aktueller Winkelmodus: " + session.toggleAngleMode());
           continue;
         }
 
         try {
-          double result = evaluator.evaluate(expression, angleMode, lastResult);
-          history.add(formatHistoryEntry(expression, result, angleMode, lastResult));
+          double result = session.evaluate(expression);
           output.print("Das Ergebnis ist: ");
           printNumber(output, result);
-          lastResult = result;
         } catch (IllegalArgumentException | ArithmeticException exception) {
           output.println("Fehler: " + exception.getMessage());
         }
 
-        String choice = getValidNextAction(scanner, output, lastResult != null, history);
+        String choice = getValidNextAction(scanner, output, session);
         if (choice.equals("3")) {
           return;
         }
         if (choice.equals("1")) {
           output.print("Aktuelles Ergebnis: ");
-          printNumber(output, lastResult);
+          printNumber(output, session.getLastResult());
           output.println("Verwende ans im nächsten Ausdruck für dieses Ergebnis. "
               + "Ohne ans wird der Ausdruck eigenständig ausgewertet.");
         } else {
-          lastResult = null;
+          session.resetLastResult();
         }
       }
     } catch (EndOfInputException exception) {
@@ -71,23 +64,22 @@ public class Calculator {
         : Double.toString(number);
   }
 
-  private static String formatHistoryEntry(String expression, double result,
-      AngleMode angleMode, Double previousResult) {
-    String context = angleMode.toString();
-    if (previousResult != null) {
-      context += ", ans=" + formatNumber(previousResult);
+  private static String formatHistoryEntry(HistoryEntry entry) {
+    String context = entry.angleMode().toString();
+    if (entry.previousResult() != null) {
+      context += ", ans=" + formatNumber(entry.previousResult());
     }
-    return expression + " [" + context + "] = " + formatNumber(result);
+    return entry.expression() + " [" + context + "] = " + formatNumber(entry.result());
   }
 
-  private static void showHistory(PrintStream output, List<String> history) {
+  private static void showHistory(PrintStream output, List<HistoryEntry> history) {
     output.println();
     output.println("Rechenverlauf:");
     if (history.isEmpty()) {
       output.println("Noch keine erfolgreichen Berechnungen.");
     } else {
       for (int index = 0; index < history.size(); index++) {
-        output.println((index + 1) + ". " + history.get(index));
+        output.println((index + 1) + ". " + formatHistoryEntry(history.get(index)));
       }
     }
   }
@@ -141,7 +133,8 @@ public class Calculator {
   }
 
   private static String getValidNextAction(Scanner scanner, PrintStream output,
-      boolean hasResult, List<String> history) {
+      CalculatorSession session) {
+    boolean hasResult = session.getLastResult() != null;
     while (true) {
       output.println();
       output.println("Was möchtest du als Nächstes tun?");
@@ -155,7 +148,7 @@ public class Calculator {
 
       String choice = readLine(scanner).strip();
       if (choice.equals("4")) {
-        showHistory(output, history);
+        showHistory(output, session.getHistory());
         continue;
       }
       if (choice.equals("2") || choice.equals("3") || (hasResult && choice.equals("1"))) {
