@@ -7,7 +7,7 @@ import java.util.List;
 public final class CalculatorSession {
   private final ExpressionEvaluator evaluator = new ExpressionEvaluator();
   private final List<HistoryEntry> history = new ArrayList<>();
-  private Double lastResult;
+  private MathValue lastResult;
   private AngleMode angleMode = AngleMode.DEG;
 
   /**
@@ -15,7 +15,11 @@ public final class CalculatorSession {
    * Nur erfolgreiche Auswertungen aktualisieren das Ergebnis und den Verlauf.
    */
   public double evaluate(String expression) {
-    double result = evaluator.evaluate(expression, angleMode, lastResult);
+    return evaluateValue(expression).asScalar();
+  }
+
+  public MathValue evaluateValue(String expression) {
+    MathValue result = evaluator.evaluateValue(expression, angleMode, lastResult);
     history.add(new HistoryEntry(expression, result, angleMode, lastResult));
     lastResult = result;
     return result;
@@ -23,6 +27,10 @@ public final class CalculatorSession {
 
   /** Gibt das aktuelle Ergebnis zurück, oder null, wenn kein Ergebnis verfügbar ist. */
   public Double getLastResult() {
+    return lastResult == null ? null : lastResult.asScalar();
+  }
+
+  public MathValue getLastValue() {
     return lastResult;
   }
 

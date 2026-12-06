@@ -29,6 +29,19 @@ public class ExpressionEvaluator {
    * Operatoren, unäre Vorzeichen und Funktionsaufrufe zählen jeweils als eine Operation.
    */
   public double evaluate(String expression, AngleMode angleMode, Double lastResult) {
+    if (lastResult != null && !Double.isFinite(lastResult)) {
+      throw new IllegalArgumentException("Das letzte Ergebnis muss eine endliche Zahl sein (kein NaN oder Infinity).");
+    }
+    return evaluateValue(expression, angleMode,
+        lastResult == null ? null : new Scalar(lastResult)).asScalar();
+  }
+
+  public MathValue evaluateValue(String expression) {
+    return evaluateValue(expression, AngleMode.DEG, null);
+  }
+
+  /** Wertet mit typisiertem ans aus. null bedeutet, dass kein Ergebnis vorliegt. */
+  public MathValue evaluateValue(String expression, AngleMode angleMode, MathValue lastResult) {
     if (expression == null) {
       throw new IllegalArgumentException("Der Ausdruck darf nicht null sein.");
     }
@@ -42,9 +55,6 @@ public class ExpressionEvaluator {
     if (angleMode == null) {
       throw new IllegalArgumentException("Ein Winkelmodus (DEG oder RAD) muss angegeben werden.");
     }
-    if (lastResult != null && !Double.isFinite(lastResult)) {
-      throw new IllegalArgumentException("Das letzte Ergebnis muss eine endliche Zahl sein (kein NaN oder Infinity).");
-    }
     return new Parser(expression, engine, angleMode, lastResult).parse();
   }
 
@@ -57,20 +67,20 @@ public class ExpressionEvaluator {
     private final String input;
     private final CalculatorEngine engine;
     private final AngleMode angleMode;
-    private final Double lastResult;
+    private final MathValue lastResult;
     private int position;
     private int operationCount;
     private int parenthesisDepth;
 
-    private Parser(String input, CalculatorEngine engine, AngleMode angleMode, Double lastResult) {
+    private Parser(String input, CalculatorEngine engine, AngleMode angleMode, MathValue lastResult) {
       this.input = input;
       this.engine = engine;
       this.angleMode = angleMode;
       this.lastResult = lastResult;
     }
 
-    private double parse() {
-      double result = parseExpression();
+    private MathValue parse() {
+      MathValue result = parseExpression();
       skipWhitespace();
       if (position < input.length()) {
         throw errorAt("Unerwartetes Zeichen '" + input.charAt(position) + "'", position);
@@ -79,8 +89,8 @@ public class ExpressionEvaluator {
     }
 
     // Ausdruck: Term ((+ | -) Term)*
-    private double parseExpression() {
-      double result = parseTerm();
+    private MathValue parseExpression() {
+      MathValue result = parseTerm();
       while (true) {
         skipWhitespace();
         if (position == input.length()
@@ -88,14 +98,14 @@ public class ExpressionEvaluator {
           return result;
         }
         char operator = consumeOperator();
-        double operand = parseTerm();
-        result = operator == '+' ? engine.add(result, operand) : engine.subtract(result, operand);
+        MathValue operand = parseTerm();
+        result = new Scalar(operator == '+' ? engine.add(result.asScalar(), operand.asScalar()) : engine.subtract(result.asScalar(), operand.asScalar()));
       }
     }
 
     // Term: Vorzeichen ((* | /) Vorzeichen)*
-    private double parseTerm() {
-      double result = parseUnary();
+    private MathValue parseTerm() {
+      MathValue result = parseUnary();
       while (true) {
         skipWhitespace();
         if (position == input.length()
@@ -103,24 +113,24 @@ public class ExpressionEvaluator {
           return result;
         }
         char operator = consumeOperator();
-        double operand = parseUnary();
-        result = operator == '*' ? engine.multiply(result, operand) : engine.divide(result, operand);
+        MathValue operand = parseUnary();
+        result = new Scalar(operator == '*' ? engine.multiply(result.asScalar(), operand.asScalar()) : engine.divide(result.asScalar(), operand.asScalar()));
       }
     }
 
-    private double parseUnary() {
+    private MathValue parseUnary() {
       skipWhitespace();
       if (position < input.length()
           && (input.charAt(position) == '+' || input.charAt(position) == '-')) {
         char operator = consumeOperator();
-        double operand = parseUnary();
+        MathValue operand = parseUnary();
         // Multiplikation erhält auch das Vorzeichen von -0.0.
-        return operator == '-' ? engine.multiply(-1.0, operand) : operand;
+        return operator == '-' ? new Scalar(engine.multiply(-1.0, operand.asScalar())) : operand;
       }
       return parsePrimary();
     }
 
-    private double parsePrimary() {
+    private MathValue parsePrimary() {
       skipWhitespace();
       if (position < input.length() && input.charAt(position) == '(') {
         openParenthesis();
@@ -128,7 +138,7 @@ public class ExpressionEvaluator {
         if (position < input.length() && input.charAt(position) == ')') {
           throw errorAt("Leere Klammern sind nicht erlaubt", position);
         }
-        double result = parseExpression();
+        MathValue result = parseExpression();
         closeParenthesis();
         return result;
       }
@@ -138,7 +148,7 @@ public class ExpressionEvaluator {
       return parseNumber();
     }
 
-    private double parseIdentifier() {
+    private MathValue parseIdentifier() {
       int start = position;
       while (position < input.length()
           && (Character.isLetterOrDigit(input.charAt(position)) || input.charAt(position) == '_')) {
@@ -146,10 +156,10 @@ public class ExpressionEvaluator {
       }
       String name = input.substring(start, position);
       if (name.equalsIgnoreCase("pi")) {
-        return Math.PI;
+        return new Scalar(Math.PI);
       }
       if (name.equalsIgnoreCase("e")) {
-        return Math.E;
+        return new Scalar(Math.E);
       }
       if (name.equals("ans")) {
         if (lastResult == null) {
@@ -169,7 +179,7 @@ public class ExpressionEvaluator {
       }
       countOperation(start);
       openParenthesis();
-      double first = parseArgument(name, argumentCount);
+      double first = parseArgument(name, argumentCount).asScalar();
       double second = 0.0;
       if (argumentCount == 2) {
         skipWhitespace();
@@ -177,14 +187,14 @@ public class ExpressionEvaluator {
           throw argumentError(name, argumentCount);
         }
         position++;
-        second = parseArgument(name, argumentCount);
+        second = parseArgument(name, argumentCount).asScalar();
       }
       skipWhitespace();
       if (position < input.length() && input.charAt(position) == ',') {
         throw argumentError(name, argumentCount);
       }
       closeParenthesis();
-      return switch (name) {
+      return new Scalar(switch (name) {
         case "sqrt" -> engine.sqrt(first);
         case "abs" -> engine.abs(first);
         case "sin" -> angleMode.sin(engine, first);
@@ -198,10 +208,10 @@ public class ExpressionEvaluator {
         case "percent" -> engine.percent(first, second);
         case "mod" -> engine.mod(first, second);
         default -> throw errorAt("Unbekannte Funktion '" + name + "'", start);
-      };
+      });
     }
 
-    private double parseArgument(String name, int argumentCount) {
+    private MathValue parseArgument(String name, int argumentCount) {
       skipWhitespace();
       if (position == input.length() || input.charAt(position) == ',' || input.charAt(position) == ')') {
         throw argumentError(name, argumentCount);
@@ -232,7 +242,7 @@ public class ExpressionEvaluator {
       parenthesisDepth--;
     }
 
-    private double parseNumber() {
+    private MathValue parseNumber() {
       int start = position;
       consumeDigits();
       boolean hasDigits = position > start;
@@ -262,7 +272,7 @@ public class ExpressionEvaluator {
       if (!Double.isFinite(number)) {
         throw errorAt("Die Zahl muss endlich sein (kein NaN oder Infinity)", start);
       }
-      return number;
+      return new Scalar(number);
     }
 
     private char consumeOperator() {

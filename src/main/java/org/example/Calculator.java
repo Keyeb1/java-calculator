@@ -28,9 +28,9 @@ public class Calculator {
         }
 
         try {
-          double result = session.evaluate(expression);
+          MathValue result = session.evaluateValue(expression);
           output.print("Das Ergebnis ist: ");
-          printNumber(output, result);
+          printValue(output, result);
         } catch (IllegalArgumentException | ArithmeticException exception) {
           output.println("Fehler: " + exception.getMessage());
         }
@@ -41,7 +41,7 @@ public class Calculator {
         }
         if (choice.equals("1")) {
           output.print("Aktuelles Ergebnis: ");
-          printNumber(output, session.getLastResult());
+          printValue(output, session.getLastValue());
           output.println("Verwende ans im nächsten Ausdruck für dieses Ergebnis. "
               + "Ohne ans wird der Ausdruck eigenständig ausgewertet.");
         } else {
@@ -54,11 +54,12 @@ public class Calculator {
     }
   }
 
-  private static void printNumber(PrintStream output, double number) {
-    output.println(formatNumber(number));
+  private static void printValue(PrintStream output, MathValue number) {
+    output.println(formatValue(number));
   }
 
-  private static String formatNumber(double number) {
+  private static String formatValue(MathValue value) {
+    double number = value.asScalar();
     return number % 1 == 0
         ? String.format(Locale.US, "%.0f", number)
         : Double.toString(number);
@@ -66,10 +67,10 @@ public class Calculator {
 
   private static String formatHistoryEntry(HistoryEntry entry) {
     String context = entry.angleMode().toString();
-    if (entry.previousResult() != null) {
-      context += ", ans=" + formatNumber(entry.previousResult());
+    if (entry.previousValue() != null) {
+      context += ", ans=" + formatValue(entry.previousValue());
     }
-    return entry.expression() + " [" + context + "] = " + formatNumber(entry.result());
+    return entry.expression() + " [" + context + "] = " + formatValue(entry.value());
   }
 
   private static void showHistory(PrintStream output, List<HistoryEntry> history) {
@@ -134,7 +135,7 @@ public class Calculator {
 
   private static String getValidNextAction(Scanner scanner, PrintStream output,
       CalculatorSession session) {
-    boolean hasResult = session.getLastResult() != null;
+    boolean hasResult = session.getLastValue() != null;
     while (true) {
       output.println();
       output.println("Was möchtest du als Nächstes tun?");
