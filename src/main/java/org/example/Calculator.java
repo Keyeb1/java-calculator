@@ -7,7 +7,7 @@ import java.util.Scanner;
 
 public class Calculator {
 
-  static void main(String[] args) {
+  static void main() {
     try (Scanner scanner = new Scanner(System.in)) {
       run(scanner, System.out);
     }
